@@ -1,6 +1,6 @@
 module github.com/kn-lim/dreamingway-bot
 
-go 1.27.0
+go 1.27
 
 require (
 	github.com/aws/aws-lambda-go v1.55.1
