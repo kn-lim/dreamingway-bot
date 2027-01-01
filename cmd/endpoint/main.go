@@ -21,7 +21,6 @@ import (
 )
 
 func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
-	// Initialize logger
 	var err error
 	utils.Logger, err = utils.NewLogger(true)
 	if err != nil {
@@ -31,14 +30,12 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 		}, err
 	}
 
-	// Validate the request
 	if err := dreamingway.ValidateRequest(request, os.Getenv("DISCORD_BOT_PUBLIC_KEY")); err != nil {
 		return events.APIGatewayV2HTTPResponse{
 			StatusCode: http.StatusUnauthorized,
 		}, err
 	}
 
-	// Parse the request body
 	var body []byte
 	if request.IsBase64Encoded {
 		bodyBytes, err := base64.StdEncoding.DecodeString(request.Body)
@@ -52,7 +49,6 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 		body = []byte(request.Body)
 	}
 
-	// Get discord interaction
 	interaction, err := discord.UnmarshalInteraction(body)
 	if err != nil {
 		utils.Logger.Errorw("couldn't unmarshal interaction",
@@ -64,9 +60,7 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 		}, err
 	}
 
-	// Handle the interaction
 	switch interaction.Type() {
-	// Ping interaction
 	case discord.InteractionTypePing:
 		utils.Logger.Info("received ping interaction")
 		return events.APIGatewayV2HTTPResponse{
@@ -76,16 +70,14 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 			},
 			Body: `{"type": 1}`,
 		}, nil
-	// Application command interaction
 	case discord.InteractionTypeApplicationCommand:
 		utils.Logger.Infow("received application command interaction",
 			"command", interaction.(discord.ApplicationCommandInteraction).Data.CommandName(),
 			"sub_command", interaction.(discord.ApplicationCommandInteraction).SlashCommandInteractionData().SubCommandName,
 			"user", interaction.User().Username,
-			"guild_id", interaction.GuildID().String(),
+			"guild_id", interaction.GuildID(),
 		)
 
-		// Get deferred response
 		deferredResponse, err := json.Marshal(dreamingway.DeferredMessageResponse())
 		if err != nil {
 			utils.Logger.Errorw("failed to marshal deferred response",
@@ -96,7 +88,6 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 			}, err
 		}
 
-		// Invoke task function
 		cfg, err := config.LoadDefaultConfig(context.TODO(), config.WithRegion(os.Getenv("AWS_REGION")))
 		if err != nil {
 			utils.Logger.Errorw("failed to load default config",
@@ -130,7 +121,6 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 			}, err
 		}
 
-		// Return deferred response
 		return events.APIGatewayV2HTTPResponse{
 			StatusCode: http.StatusOK,
 			Headers: map[string]string{
@@ -138,10 +128,9 @@ func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (event
 			},
 			Body: string(deferredResponse),
 		}, nil
-	// Unknown interaction
 	default:
 		utils.Logger.Errorw("unsupported interaction type",
-			"type", interaction.Type,
+			"type", interaction.Type(),
 		)
 
 		return events.APIGatewayV2HTTPResponse{
