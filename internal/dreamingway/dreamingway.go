@@ -18,7 +18,7 @@ type DreamingwayBot struct {
 	Client *bot.Client
 }
 
-// NewDreamingway creates a new DreamingwayBot instance
+// NewDreamingway returns a DreamingwayBot that uses the given bot token.
 func NewDreamingway(token string) (*DreamingwayBot, error) {
 	client, err := disgo.New(token)
 	if err != nil {
@@ -35,7 +35,8 @@ func NewDreamingway(token string) (*DreamingwayBot, error) {
 	}, nil
 }
 
-// SendDeferredMessage sends a deferred message to a Discord channel
+// SendDeferredMessage sends a message in reply to the interaction with the given token.
+// The first message replaces the deferred response, and later messages are follow-ups.
 func SendDeferredMessage(appID, token, content string) error {
 	payload, err := json.Marshal(map[string]string{
 		"content": content,
@@ -49,7 +50,7 @@ func SendDeferredMessage(appID, token, content string) error {
 		return err
 	}
 
-	url := fmt.Sprintf("%s/v%s/webhooks/%s/%s", webhookBaseURL, os.Getenv("DISCORD_API_VERSION"), appID, token)
+	url := fmt.Sprintf("%s/webhooks/%s/%s", discordAPIBaseURL, appID, token)
 
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, url, bytes.NewBuffer(payload))
 	if err != nil {
@@ -87,10 +88,11 @@ func SendDeferredMessage(appID, token, content string) error {
 		}
 		if utils.Logger != nil {
 			utils.Logger.Errorw("discord API error",
+				"status", resp.Status,
 				"error", result,
 			)
 		}
-		return fmt.Errorf("discord API error: %v", result)
+		return fmt.Errorf("discord API error: %s: %v", resp.Status, result)
 	}
 
 	return nil

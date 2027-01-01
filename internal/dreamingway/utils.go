@@ -12,16 +12,16 @@ import (
 	"github.com/kn-lim/dreamingway-bot/internal/utils"
 )
 
-// DeferredMessageResponse returns an InteractionResponseTypeDeferredCreateMessage interaction response.
+// DeferredMessageResponse returns the response that tells Discord to expect the reply later.
 func DeferredMessageResponse() discord.InteractionResponse {
 	return discord.InteractionResponse{
 		Type: discord.InteractionResponseTypeDeferredCreateMessage,
 	}
 }
 
-// FetchGuildRoles returns all roles present in a given Discord guild.
-func FetchGuildRoles(guildID *snowflake.ID, apiVersion, token string) ([]discord.Role, error) {
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, fmt.Sprintf("%s/v%s/guilds/%s/roles", webhookBaseURL, apiVersion, guildID.String()), nil)
+// FetchGuildRoles returns all roles of a guild.
+func FetchGuildRoles(guildID *snowflake.ID, token string) ([]discord.Role, error) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, fmt.Sprintf("%s/guilds/%s/roles", discordAPIBaseURL, guildID.String()), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -52,10 +52,11 @@ func FetchGuildRoles(guildID *snowflake.ID, apiVersion, token string) ([]discord
 		}
 		if utils.Logger != nil {
 			utils.Logger.Errorw("discord API error",
+				"status", resp.Status,
 				"error", result,
 			)
 		}
-		return nil, fmt.Errorf("discord API error: %v", result)
+		return nil, fmt.Errorf("discord API error: %s: %v", resp.Status, result)
 	}
 
 	body, err := io.ReadAll(resp.Body)

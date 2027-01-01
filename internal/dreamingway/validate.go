@@ -9,7 +9,7 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 )
 
-// ValidateRequest validates a Discord interaction request
+// ValidateRequest returns an error if Discord did not sign the request.
 func ValidateRequest(request events.APIGatewayV2HTTPRequest, publicKey string) error {
 	publicKeyBytes, err := hex.DecodeString(publicKey)
 	if err != nil {

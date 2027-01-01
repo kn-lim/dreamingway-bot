@@ -31,6 +31,8 @@ A personal Discord bot to handle miscellaneous tasks hosted on AWS Lambda.
 | Command | Description |
 | - | - |
 | `/coinflip` | Flips a coin |
+| `/counter` | Manages the counters of the Discord server |
+| `/mc` | Manages the Minecraft server |
 | `/ping` | Ping command |
 | `/pz` | Manages the Project Zomboid server |
 | `/roll` | Rolls dice with modifiers |
@@ -65,7 +67,7 @@ GLOBAL OPTIONS:
    --help, -h                  show help
 ```
 
-Before you sync a config, run `--dry-run` to see what it will publish and delete. Discord does not change during a dry run.
+Before you sync a config, run `--dry-run` to see what it will publish. Discord does not change during a dry run. A sync first deletes the current commands of each scope in the config, and a dry run does not show them.
 
 ### Running Multiple Bots
 
@@ -83,26 +85,28 @@ The endpoint and task binaries are identical for every bot. Bots differ only by 
 
 | Name | Description |
 | - | - |
-| `DEBUG` | Enable debug mode |
-| `DISCORD_BOT_APPLICATION_ID` | Discord Bot Application ID |
 | `DISCORD_BOT_PUBLIC_KEY` | Discord Bot Public Key |
-| `DISCORD_BOT_TOKEN` | Discord Bot Token |
 | `TASK_FUNCTION_NAME` | Name of the Task Lambda Function |
 
 ### Task Lambda Function
+
+Lambda sets `AWS_REGION` itself. Each EC2 instance and the counter table must be in the same region as the function.
 
 | Name | Description |
 | - | - |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API Token |
 | `CLOUDFLARE_ZONE_ID` | Cloudflare Zone ID |
-| `DISCORD_API_VERSION` | Discord API Version |
+| `COUNTER_DISCORD_ADMIN_ROLE` | Discord Admin Role for `/counter set` and `/counter message` |
+| `COUNTER_TABLE_NAME` | Name of the DynamoDB table for the counters |
 | `DISCORD_BOT_TOKEN` | Discord Bot Token |
+| `MC_ADDRESS` | DNS name that players use to connect to the Minecraft server |
+| `MC_CONTAINER_NAME` | Name of the [Docker container](https://github.com/itzg/docker-minecraft-server) of the Minecraft server |
+| `MC_DISCORD_ADMIN_ROLE` | Discord Admin Role for the Minecraft server |
+| `MC_INSTANCE_ID` | ID of the EC2 instance of the Minecraft server |
+| `PZ_ADDRESS` | DNS name that players use to connect to the Project Zomboid server |
+| `PZ_CONTAINER_NAME` | Name of the [Docker container](https://github.com/indifferentbroccoli/projectzomboid-server-docker) of the Project Zomboid server |
 | `PZ_DISCORD_ADMIN_ROLE` | Discord Admin Role for the Project Zomboid |
-| `PZ_HOST` | Project Zomboid Host IP/URL |
-| `PZ_HOST_INSTANCE_ID` | AWS Instance ID of the Project Zomboid Host |
-| `PZ_HOST_REGION` | AWS Region of the Project Zomboid Host |
-| `PZ_RCON_PASSWORD` | RCON Password of the Project Zomboid server |
-| `PZ_RCON_PORT` | RCON Port of the Project Zomboid server |
+| `PZ_INSTANCE_ID` | ID of the EC2 instance of the Project Zomboid server |
 
 ## AWS Setup
 
@@ -127,8 +131,21 @@ To create **dreamingway-bot** on AWS, use the [Terraform module](https://github.
 5. Compress each `bootstrap` binary into a separate `bootstrap.zip` file.
 6. Upload each ZIP file to the related Lambda function.
 7. In the `Configuration` tab, add the required environment variables to each Lambda function.
-8. Change the `Timeout` of the **task** Lambda function to more than 3 seconds.
+8. Change the `Timeout` of the **task** Lambda function to 300 seconds. Game server commands can wait up to 4 minutes.
     - Keep the `Timeout` of the **endpoint** Lambda function at 3 seconds. Discord requires a response in 3 seconds.
+9. Allow the **endpoint** Lambda function to call `lambda:InvokeFunction` on the **task** Lambda function.
+10. If you use game server commands, give the **task** Lambda function these permissions:
+    - `ec2:StartInstances` and `ec2:StopInstances` on each EC2 instance.
+    - `ssm:SendCommand` on each EC2 instance and on the `AWS-RunShellScript` document.
+    - `ec2:DescribeInstances` and `ssm:GetCommandInvocation` on `*`. AWS does not support a smaller scope for them.
+
+### Game Server Instances
+
+Each game server runs in a Docker container on its own EC2 instance. Set up each instance as follows:
+
+- Make sure that the SSM agent runs, and that the role of the instance has the `AmazonSSMManagedInstanceCore` policy.
+- Make sure that the container exists. If it does not run, the `start` subcommand starts it.
+    - Use the restart policy `always`, so that the server also loads when the instance starts in another way, for example from the AWS console.
 
 ## Discord Setup
 

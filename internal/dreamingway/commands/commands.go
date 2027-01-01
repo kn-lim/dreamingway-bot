@@ -46,6 +46,38 @@ var Commands = map[string]Command{
 	},
 
 	// games
+	"mc": {
+		Command: discord.SlashCommandCreate{
+			Name:        "mc",
+			Description: "Minecraft related commands",
+			Options: []discord.ApplicationCommandOption{
+				discord.ApplicationCommandOptionSubCommand{
+					Name:        "rcon",
+					Description: "Send an RCON command to the Minecraft server",
+					Options: []discord.ApplicationCommandOption{
+						discord.ApplicationCommandOptionString{
+							Name:        "command",
+							Description: "RCON command",
+							Required:    true,
+						},
+					},
+				},
+				discord.ApplicationCommandOptionSubCommand{
+					Name:        "start",
+					Description: "Start the Minecraft server",
+				},
+				discord.ApplicationCommandOptionSubCommand{
+					Name:        "status",
+					Description: "Get the status of the Minecraft server",
+				},
+				discord.ApplicationCommandOptionSubCommand{
+					Name:        "stop",
+					Description: "Stop the Minecraft server",
+				},
+			},
+		},
+		Handler: mc,
+	},
 	"pz": {
 		Command: discord.SlashCommandCreate{
 			Name:        "pz",
@@ -93,6 +125,7 @@ var Commands = map[string]Command{
 							Name:        "name",
 							Description: "Name of the counter",
 							Required:    true,
+							MaxLength:   new(32), // the longest name of a command
 						},
 						discord.ApplicationCommandOptionInt{
 							Name:        "value",
@@ -109,11 +142,13 @@ var Commands = map[string]Command{
 							Name:        "name",
 							Description: "Name of the counter",
 							Required:    true,
+							MaxLength:   new(32), // the longest name of a command
 						},
 						discord.ApplicationCommandOptionString{
 							Name:        "message",
 							Description: "Reply message. Use {count} for the value",
 							Required:    true,
+							MaxLength:   new(1500), // leaves room for the count in a reply
 						},
 					},
 				},

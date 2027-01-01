@@ -1,6 +1,6 @@
 package dreamingway
 
 const (
-	// webhookBaseURL is the Discord webhook base URL.
-	webhookBaseURL = "https://discord.com/api"
+	// discordAPIBaseURL is the base URL of the Discord API, with its version.
+	discordAPIBaseURL = "https://discord.com/api/v10"
 )

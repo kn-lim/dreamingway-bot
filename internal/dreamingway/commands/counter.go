@@ -11,18 +11,16 @@ import (
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/kn-lim/chattingway/v2/counter"
+	"github.com/kn-lim/chattingway/v3/counter"
 )
 
 // counterCooldown is the time between two increments of one counter in one guild.
-// Change this value to change the cooldown.
 const counterCooldown = 1 * time.Minute
 
-// countPlaceholder is the text that a reply template replaces with the count.
+// countPlaceholder is the text in a counter message that the count replaces.
 const countPlaceholder = "{count}"
 
 // newCounter returns a command that increments the counter with the same name.
-// Every counter command uses the same handler.
 func newCounter(name, description string) Command {
 	return Command{
 		Command: discord.SlashCommandCreate{
@@ -37,7 +35,7 @@ func newCounter(name, description string) Command {
 func incrementCounter(i discord.Interaction) (string, error) {
 	guildID := i.GuildID()
 	if guildID == nil {
-		return "", errors.New("command must be sent from a server")
+		return "", ErrServerOnly
 	}
 
 	name := i.(discord.ApplicationCommandInteraction).Data.CommandName()
@@ -63,10 +61,9 @@ func incrementCounter(i discord.Interaction) (string, error) {
 	return renderCounter(c), nil
 }
 
-// renderCounter builds the reply for a counter.
-// If the template has the placeholder, renderCounter replaces it with the count.
-// If the template has no placeholder, renderCounter adds the count at the end.
-// If the counter has no template, renderCounter returns the name and the count.
+// renderCounter builds the reply for a counter from its message.
+// A message without the placeholder gets the count at the end.
+// A counter without a message shows its name and the count.
 func renderCounter(c counter.Counter) string {
 	if c.Message == "" {
 		return fmt.Sprintf("%s: %d", c.Name, c.Count)

@@ -1,111 +1,22 @@
 package commands
 
 import (
-	"context"
-	"errors"
-	"fmt"
 	"os"
-	"slices"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/kn-lim/chattingway/v2/projectzomboid"
-	"github.com/kn-lim/chattingway/v2/rcon"
-	"github.com/kn-lim/dreamingway-bot/internal/constants"
-	"github.com/kn-lim/dreamingway-bot/internal/dreamingway"
+	"github.com/kn-lim/chattingway/v3/gameserver"
+	"github.com/kn-lim/chattingway/v3/projectzomboid"
 )
 
-// Project Zomboid related commands
+// pz handles the subcommands of /pz.
 func pz(i discord.Interaction) (string, error) {
-	// Validate user has permission to run admin commands
-	member := i.Member()
-	if member == nil {
-		return "", errors.New("command must be sent from a server")
-	}
-	roles, err := dreamingway.FetchGuildRoles(i.GuildID(), os.Getenv("DISCORD_API_VERSION"), os.Getenv("DISCORD_BOT_TOKEN"))
-	if err != nil {
-		return "", err
-	}
-
-	isAdmin := false
-	for _, role := range roles {
-		if role.Name == os.Getenv("PZ_DISCORD_ADMIN_ROLE") {
-			isAdmin = slices.Contains(member.RoleIDs, role.ID)
-			break
-		}
-	}
-
-	// Handle subcommand
-	subCommand := i.(discord.ApplicationCommandInteraction).SlashCommandInteractionData()
-	switch *subCommand.SubCommandName {
-	case "rcon": // /pz rcon <command>
-		if !isAdmin {
-			return constants.Unauthorized, nil
-		}
-
-		output, err := rcon.Run(os.Getenv("PZ_HOST"), os.Getenv("PZ_RCON_PORT"), os.Getenv("PZ_RCON_PASSWORD"), subCommand.String("command"))
-		if err != nil {
-			return "", err
-		}
-
-		if output == "" {
-			return "Successfully sent the RCON command", nil
-		}
-
-		return fmt.Sprintf("Successfully sent the RCON command and received the output: `%s`", output), nil
-	case "start": // /pz start
-		if !isAdmin {
-			return constants.Unauthorized, nil
-		}
-
-		if err := dreamingway.SendDeferredMessage(i.ApplicationID().String(), i.Token(), constants.PZServerStart); err != nil {
-			return "", err
-		}
-
-		if err := projectzomboid.Start(
-			context.TODO(),
-			os.Getenv("PZ_HOST_INSTANCE_ID"),
-			os.Getenv("PZ_HOST_REGION"),
-			os.Getenv("PZ_HOST"),
-			os.Getenv("PZ_RCON_PORT"),
-			os.Getenv("PZ_RCON_PASSWORD"),
-			os.Getenv("CLOUDFLARE_API_TOKEN"),
-			os.Getenv("CLOUDFLARE_ZONE_ID"),
-			os.Getenv("PZ_HOST"),
-		); err != nil {
-			return "", err
-		}
-
-		return constants.PZStatusOnline, nil
-	case "status": // /pz status
-		if status, _ := projectzomboid.Status(os.Getenv("PZ_HOST"), os.Getenv("PZ_RCON_PORT"), os.Getenv("PZ_RCON_PASSWORD")); status {
-			return constants.PZStatusOnline, nil
-		}
-
-		return constants.PZStatusOffline, nil
-	case "stop": // /pz stop
-		if !isAdmin {
-			return constants.Unauthorized, nil
-		}
-
-		if err := dreamingway.SendDeferredMessage(i.ApplicationID().String(), i.Token(), constants.PZServerStop); err != nil {
-			return "", err
-		}
-
-		if err := projectzomboid.Stop(context.TODO(),
-			os.Getenv("PZ_HOST_INSTANCE_ID"),
-			os.Getenv("PZ_HOST_REGION"),
-			os.Getenv("PZ_HOST"),
-			os.Getenv("PZ_RCON_PORT"),
-			os.Getenv("PZ_RCON_PASSWORD"),
-			os.Getenv("CLOUDFLARE_API_TOKEN"),
-			os.Getenv("CLOUDFLARE_ZONE_ID"),
-			os.Getenv("PZ_HOST"),
-		); err != nil {
-			return "", err
-		}
-
-		return constants.PZStatusOffline, nil
-	}
-
-	return "", errors.New("invalid pz subcommand")
+	return gameServer(i, "Project Zomboid", os.Getenv("PZ_DISCORD_ADMIN_ROLE"), gameserver.Server{
+		Game:               projectzomboid.Game,
+		InstanceID:         os.Getenv("PZ_INSTANCE_ID"),
+		Region:             os.Getenv("AWS_REGION"),
+		Container:          os.Getenv("PZ_CONTAINER_NAME"),
+		Address:            os.Getenv("PZ_ADDRESS"),
+		CloudflareAPIToken: os.Getenv("CLOUDFLARE_API_TOKEN"),
+		CloudflareZoneID:   os.Getenv("CLOUDFLARE_ZONE_ID"),
+	})
 }
