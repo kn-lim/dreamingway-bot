@@ -4,10 +4,11 @@ import (
 	"go.uber.org/zap"
 )
 
-// Logger is the global logger for the application
+// Logger is the global logger.
+// It is nil until main sets it.
 var Logger *zap.SugaredLogger
 
-// NewLogger creates a new logger
+// NewLogger returns a logger that logs only errors, or also information if verbose is true.
 func NewLogger(verbose bool) (*zap.SugaredLogger, error) {
 	config := zap.NewProductionConfig()
 	if verbose {

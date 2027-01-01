@@ -70,21 +70,17 @@ func main() {
 			},
 		},
 		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
-			// Initialize logger
 			var err error
 			utils.Logger, err = utils.NewLogger(cmd.Bool("verbose"))
 			if err != nil {
 				return ctx, fmt.Errorf("couldn't initialize logger: %w", err)
 			}
 
-			// Check if config string is provided
 			if cmd.String("config-string") != "" {
-				// Parse the config string
 				if err := k.Load(rawbytes.Provider([]byte(cmd.String("config-string"))), json.Parser()); err != nil {
 					return ctx, fmt.Errorf("failed to load config string: %w", err)
 				}
 			} else {
-				// Read the config file
 				configFilePath := cmd.String("config")
 				if _, err := os.Stat(configFilePath); err != nil {
 					return ctx, fmt.Errorf("config file not found: %w", err)
@@ -106,19 +102,17 @@ func main() {
 				return cli.Exit(fmt.Sprintf("failed to parse application ID: %v", err), 1)
 			}
 
-			// Validate and select global commands from the config.
 			globalCmds, err := commands.FilterCommands(commands.Commands, cfg.GlobalCommands)
 			if err != nil {
 				return cli.Exit(fmt.Sprintf("failed to select global commands: %v", err), 1)
 			}
 
-			// Validate and select every guild's commands from the config.
-			// The CLI checks all guilds before it writes anything to Discord.
+			// Check the whole config before any change to Discord.
 			guildSyncs := make([]guildSync, 0, len(cfg.Guilds))
 			for _, server := range cfg.Guilds {
 				snowflakeID, err := snowflake.Parse(server.GuildID)
 				if err != nil {
-					return cli.Exit(fmt.Sprintf("failed to parse guild ID: %v", err), 1)
+					return cli.Exit(fmt.Sprintf("failed to parse guild ID %q: %v", server.GuildID, err), 1)
 				}
 
 				guildCmds, err := commands.FilterCommands(commands.Commands, server.Commands)
@@ -129,13 +123,12 @@ func main() {
 				guildSyncs = append(guildSyncs, guildSync{guildID: snowflakeID, commands: guildCmds})
 			}
 
-			// All config values are valid now. A dry run stops here and prints a report.
+			// A dry run stops here, after the checks.
 			if cmd.Bool("dry-run") {
 				printDryRunReport(globalCmds, guildSyncs)
 				return nil
 			}
 
-			// Create a new Discord session
 			d, err := dreamingway.NewDreamingway(cfg.Token)
 			if err != nil {
 				return cli.Exit(fmt.Sprintf("failed to create discord session: %v", err), 1)
@@ -151,7 +144,7 @@ func main() {
 
 			for _, gs := range guildSyncs {
 				if err := commands.SyncGuildCommands(d.Client.Rest, applicationID, gs.guildID, gs.commands); err != nil {
-					return cli.Exit(fmt.Sprintf("failed to sync guild commands: %v", err), 1)
+					return cli.Exit(fmt.Sprintf("failed to sync commands for guild %s: %v", gs.guildID, err), 1)
 				}
 			}
 
@@ -168,7 +161,8 @@ func main() {
 	}
 }
 
-// printDryRunReport prints alphabetically the commands a sync will publish and delete, without contacting Discord.
+// printDryRunReport prints the commands that a sync will publish.
+// It does not contact Discord, so it cannot show which commands the sync will delete.
 func printDryRunReport(globalCmds map[string]commands.Command, guildSyncs []guildSync) {
 	fmt.Println("Dry run. Discord does not change.")
 	fmt.Println()

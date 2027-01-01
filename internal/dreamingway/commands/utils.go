@@ -8,15 +8,13 @@ import (
 	"github.com/kn-lim/dreamingway-bot/internal/utils"
 )
 
-// SyncGlobalCommands syncs the global commands with the provided commands
+// SyncGlobalCommands deletes all global commands, then publishes the given commands.
 func SyncGlobalCommands(client rest.Rest, applicationID snowflake.ID, commands map[string]Command) error {
-	// Get current global commands
 	currentCmds, err := client.GetGlobalCommands(applicationID, false)
 	if err != nil {
 		return err
 	}
 
-	// Delete all global commands
 	var deletedCmds []string
 	for _, cmd := range currentCmds {
 		if err := client.DeleteGlobalCommand(applicationID, cmd.ID()); err != nil {
@@ -40,7 +38,6 @@ func SyncGlobalCommands(client rest.Rest, applicationID snowflake.ID, commands m
 		cmdSlice = append(cmdSlice, cmd.Command)
 	}
 
-	// Set new global commands
 	if _, err := client.SetGlobalCommands(applicationID, cmdSlice); err != nil {
 		utils.Logger.Errorw("failed to set global commands",
 			"commands", cmdSlice,
@@ -60,15 +57,13 @@ func SyncGlobalCommands(client rest.Rest, applicationID snowflake.ID, commands m
 	return nil
 }
 
-// SyncGuildCommands syncs the guild commands with the provided commands
+// SyncGuildCommands deletes all commands of a guild, then publishes the given commands.
 func SyncGuildCommands(client rest.Rest, applicationID, guildID snowflake.ID, commands map[string]Command) error {
-	// Get current guild commands
 	currentCmds, err := client.GetGuildCommands(applicationID, guildID, false)
 	if err != nil {
 		return err
 	}
 
-	// Delete all guild commands
 	var deletedCmds []string
 	for _, cmd := range currentCmds {
 		if err := client.DeleteGuildCommand(applicationID, guildID, cmd.ID()); err != nil {
@@ -93,7 +88,6 @@ func SyncGuildCommands(client rest.Rest, applicationID, guildID snowflake.ID, co
 		cmdSlice = append(cmdSlice, cmd.Command)
 	}
 
-	// Set new guild commands
 	if _, err := client.SetGuildCommands(applicationID, guildID, cmdSlice); err != nil {
 		utils.Logger.Errorw("failed to set guild commands",
 			"guild_id", guildID,
