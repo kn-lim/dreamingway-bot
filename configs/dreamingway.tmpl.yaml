@@ -1,0 +1,7 @@
+app_id: "{{ .Env.DREAMINGWAY_DISCORD_APP_ID }}"
+token: "{{ .Env.DREAMINGWAY_DISCORD_TOKEN }}"
+global_commands:
+  - "coinflip"
+  - "counter"
+  - "ping"
+  - "roll"

@@ -25,9 +25,9 @@ go.work.sum
 bootstrap
 bootstrap.zip
 
-*.code-workspace
-
-# Discord Configs
-config.json
-dreamingway.json
-lplaziv.json
+# Discord configs with private values
+/config.yaml
+/dreamingway.yaml
+/lplaziv.yaml
+configs/*.yaml
+!configs/*.tmpl.yaml

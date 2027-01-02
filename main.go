@@ -8,7 +8,7 @@ import (
 	"sort"
 
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/knadh/koanf/parsers/json"
+	"github.com/knadh/koanf/parsers/yaml"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/providers/rawbytes"
 	"github.com/knadh/koanf/v2"
@@ -56,11 +56,11 @@ func main() {
 				Name:    "config",
 				Aliases: []string{"c"},
 				Usage:   "path to the configuration file",
-				Value:   "config.json",
+				Value:   "config.yaml",
 			},
 			&cli.StringFlag{
 				Name:  "config-string",
-				Usage: "configuration as a json string",
+				Usage: "configuration as a yaml string",
 				Value: "",
 			},
 			&cli.BoolFlag{
@@ -77,7 +77,7 @@ func main() {
 			}
 
 			if cmd.String("config-string") != "" {
-				if err := k.Load(rawbytes.Provider([]byte(cmd.String("config-string"))), json.Parser()); err != nil {
+				if err := k.Load(rawbytes.Provider([]byte(cmd.String("config-string"))), yaml.Parser()); err != nil {
 					return ctx, fmt.Errorf("failed to load config string: %w", err)
 				}
 			} else {
@@ -85,7 +85,7 @@ func main() {
 				if _, err := os.Stat(configFilePath); err != nil {
 					return ctx, fmt.Errorf("config file not found: %w", err)
 				}
-				if err := k.Load(file.Provider(configFilePath), json.Parser()); err != nil {
+				if err := k.Load(file.Provider(configFilePath), yaml.Parser()); err != nil {
 					return ctx, fmt.Errorf("failed to load config file: %w", err)
 				}
 			}

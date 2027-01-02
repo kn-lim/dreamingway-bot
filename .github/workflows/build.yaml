@@ -8,6 +8,8 @@ on:
       - '**.go'
       - 'go.mod'
       - 'go.sum'
+      - 'configs/**'
+      - '.mise.toml'
       - '.github/workflows/build.yaml'
   workflow_dispatch:
 
@@ -24,9 +26,19 @@ jobs:
       with:
         go-version: '1.27.5'
 
+    - name: Install gomplate
+      uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+      with:
+        install_args: aqua:hairyhenderson/gomplate
+
     - name: Sync dreamingway-bot Discord commands
+      env:
+        MISE_TASK_RUN_AUTO_INSTALL: "false" # use only the tools from the Install gomplate step
+        DREAMINGWAY_DISCORD_APP_ID: ${{ secrets.DREAMINGWAY_DISCORD_APP_ID }}
+        DREAMINGWAY_DISCORD_TOKEN: ${{ secrets.DREAMINGWAY_DISCORD_TOKEN }}
       run: |
-        go run . --config-string '${{ secrets.DREAMINGWAY_DISCORD_CONFIG }}'
+        mise run config:generate dreamingway
+        go run . --config configs/dreamingway.yaml
 
     - name: Build endpoint binary for Lambda
       run: |
@@ -68,8 +80,13 @@ jobs:
           --output text
 
     - name: Sync lplaziv-bot Discord commands
+      env:
+        MISE_TASK_RUN_AUTO_INSTALL: "false" # use only the tools from the Install gomplate step
+        LPLAZIV_DISCORD_APP_ID: ${{ secrets.LPLAZIV_DISCORD_APP_ID }}
+        LPLAZIV_DISCORD_TOKEN: ${{ secrets.LPLAZIV_DISCORD_TOKEN }}
       run: |
-        go run . --config-string '${{ secrets.LPLAZIV_DISCORD_CONFIG }}'
+        mise run config:generate lplaziv
+        go run . --config configs/lplaziv.yaml
 
     - name: Upload lplaziv-bot endpoint binary to S3 and Lambda
       run: |

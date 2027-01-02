@@ -1,3 +1,9 @@
 [tools]
+"aqua:hairyhenderson/gomplate" = "5.3.3"
 "aqua:j178/prek" = "0.6.2"
 go = "1.27.5"
+
+[tasks."config:generate"]
+description = "Generate the Discord config of a bot from its template"
+usage = 'arg "<bot>" help="The bot, for example dreamingway"'
+run = 'umask 077 && gomplate --file "configs/${usage_bot}.tmpl.yaml" --out "configs/${usage_bot}.yaml"'

@@ -1,0 +1,8 @@
+app_id: "{{ .Env.LPLAZIV_DISCORD_APP_ID }}"
+token: "{{ .Env.LPLAZIV_DISCORD_TOKEN }}"
+global_commands:
+  - "coinflip"
+  - "mc"
+  - "ping"
+  - "pz"
+  - "roll"

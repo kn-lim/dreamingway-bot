@@ -48,9 +48,20 @@ Then compress each `bootstrap` binary into a separate ZIP file and upload each Z
 
 ## Sync Commands with Discord
 
-1. Copy `config.example.json` to a new file, for example `dreamingway.json`.
-2. Add the values for your bot to the new file.
-3. Run this command from the project directory: `go run . --config dreamingway.json`
+Each bot has a template in `configs/`, for example `configs/dreamingway.tmpl.yaml`. The template lists the commands that the bot publishes. The private values come from environment variables, where `<BOT>` is the name of the bot in capital letters:
+
+| Name | Description |
+| - | - |
+| `<BOT>_DISCORD_APP_ID` | Discord Application ID |
+| `<BOT>_DISCORD_TOKEN` | Discord Bot Token |
+
+To sync from your machine:
+
+1. Set the environment variables of the bot.
+2. Generate the config: `mise run config:generate dreamingway`. This creates `configs/dreamingway.yaml`, which Git ignores because it contains the token.
+3. Sync the commands: `go run . --config configs/dreamingway.yaml`
+
+On a push to `main`, the build workflow does the same steps for each bot. It reads the values from GitHub Actions secrets with the same names.
 
 ```
 NAME:
@@ -61,8 +72,8 @@ USAGE:
 
 GLOBAL OPTIONS:
    --verbose, -v               enable verbose logging (default: false)
-   --config string, -c string  path to the configuration file (default: "config.json")
-   --config-string string      configuration as a json string
+   --config string, -c string  path to the configuration file (default: "config.yaml")
+   --config-string string      configuration as a yaml string
    --dry-run                   show the commands to publish, without any change to discord
    --help, -h                  show help
 ```
@@ -73,9 +84,7 @@ Before you sync a config, run `--dry-run` to see what it will publish. Discord d
 
 One repository can serve several Discord bots. Each bot needs its own config file and its own Discord application.
 
-```sh
-go run . --config dreamingway.json
-```
+To add a bot, copy `config.example.yaml` to `configs/<bot>.tmpl.yaml` and add its values. Then add a sync step for the bot to `.github/workflows/build.yaml`.
 
 The endpoint and task binaries are identical for every bot. Bots differ only by their Lambda environment variables and their config file.
 
