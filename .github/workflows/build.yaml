@@ -35,6 +35,7 @@ jobs:
       env:
         MISE_TASK_RUN_AUTO_INSTALL: "false" # use only the tools from the Install gomplate step
         DREAMINGWAY_DISCORD_APP_ID: ${{ secrets.DREAMINGWAY_DISCORD_APP_ID }}
+        DREAMINGWAY_DISCORD_SERVER_ID_1: ${{ secrets.DREAMINGWAY_DISCORD_SERVER_ID_1 }}
         DREAMINGWAY_DISCORD_TOKEN: ${{ secrets.DREAMINGWAY_DISCORD_TOKEN }}
       run: |
         mise run config:generate dreamingway
