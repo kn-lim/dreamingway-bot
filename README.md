@@ -53,6 +53,7 @@ Each bot has a template in `configs/`, for example `configs/dreamingway.tmpl.yam
 | Name | Description |
 | - | - |
 | `<BOT>_DISCORD_APP_ID` | Discord Application ID |
+| `<BOT>_DISCORD_SERVER_ID_#` | Discord Server ID for server-specific commands |
 | `<BOT>_DISCORD_TOKEN` | Discord Bot Token |
 
 To sync from your machine:
